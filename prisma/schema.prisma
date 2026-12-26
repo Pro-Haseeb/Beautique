@@ -56,16 +56,34 @@ model AIUsage {
 }
 
 model Customer {
-  id           String        @id @default(auto()) @map("_id") @db.ObjectId
-  name         String
-  email        String?
-  phone        String
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  appointments Appointment[]
+  id               String         @id @default(auto()) @map("_id") @db.ObjectId
+  publicCode       String?
+  name             String
+  email            String?
+  phone            String
+  archived         Boolean        @default(false)
+  preferences      String?
+  preferredTiming  String?
+  tags             String[]       @default([])
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  appointments     Appointment[]
+  notes            CustomerNote[]
 
   @@index([phone])
   @@index([email])
+  @@index([publicCode])
+  @@index([archived])
+}
+
+model CustomerNote {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  customerId String   @db.ObjectId
+  body       String
+  createdAt  DateTime @default(now())
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  @@index([customerId, createdAt])
 }
 
 model Staff {
@@ -85,12 +103,15 @@ model Staff {
 }
 
 model ServiceCategory {
-  id        String    @id @default(auto()) @map("_id") @db.ObjectId
-  name      String    @unique
-  active    Boolean   @default(true)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  services  Service[]
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  name        String    @unique
+  description String?
+  imageUrl    String?
+  sortOrder   Int       @default(0)
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  services    Service[]
 }
 
 model Service {
@@ -101,6 +122,7 @@ model Service {
   imageUrl            String?
   price               Int
   durationMin         Int
+  featured            Boolean              @default(false)
   active              Boolean              @default(true)
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
@@ -217,13 +239,26 @@ model SalonSettings {
   email                 String?
   address               String?
   timezone              String   @default("Asia/Karachi")
+  description           String?
+  whatsapp              String?
+  instagram             String?
+  facebook              String?
+  youtube               String?
   cancellationPolicy    String?
   reschedulingPolicy    String?
+  openTime              String   @default("10:00")
+  closeTime             String   @default("21:00")
+  weeklyHolidays        String[] @default([])
+  specialClosureDates   String[] @default([])
   slotIntervalMin       Int      @default(15)
   bufferMinutes         Int      @default(0)
   minimumNoticeMinutes  Int      @default(60)
   maxAdvanceBookingDays Int      @default(90)
+  cancellationNoticeHours Int    @default(24)
   autoApproval          Boolean  @default(true)
+  vipCompletedVisits    Int      @default(5)
+  vipSpendPkr           Int      @default(50000)
+  inactiveDays          Int      @default(180)
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 }
@@ -263,6 +298,24 @@ model StaffLock {
   staffId   String   @unique @db.ObjectId
   revision  Int      @default(0)
   updatedAt DateTime @updatedAt
+}
+
+model SalonLock {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  key       String   @unique
+  revision  Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  actor     String
+  action    String
+  entity    String
+  entityId  String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, createdAt])
 }
 
 model IdempotencyKey {

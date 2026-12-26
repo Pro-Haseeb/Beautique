@@ -1,14 +1,63 @@
+"use client";
+
+import { startTransition, useEffect, useState } from "react";
+import { Camera, Mail, MapPin, Phone, Play, Users } from "lucide-react";
+import Link from "next/link";
 import { BrandLogo } from "./brand-logo";
 
+type Salon = { name: string; tagline: string; phone: string; email: string; address: string; whatsapp: string; instagram: string; facebook: string; youtube: string };
+
 export function CustomerFooter() {
+  const [salon, setSalon] = useState<Salon | null>(null);
+  const [currentYear, setCurrentYear] = useState<number | null>(null);
+  useEffect(() => { fetch("/api/public/salon").then((response) => response.json()).then((body) => setSalon(body.data)).catch(() => setSalon(null)); }, []);
+  useEffect(() => {
+    startTransition(() => {
+      setCurrentYear(new Date().getFullYear());
+    });
+  }, []);
   return (
     <footer className="bg-charcoal text-white">
-      <div className="container-shell grid gap-10 py-14 md:grid-cols-[1.5fr_1fr_1fr]">
-        <div><BrandLogo inverse /><p className="mt-5 max-w-sm text-sm leading-7 text-white/65">Your Beauty, Your Way. A considered salon experience for modern beauty rituals.</p></div>
-        <div><p className="mb-4 font-bold">Explore</p><div className="space-y-3 text-sm text-white/65"><a className="block" href="/services">Services</a><a className="block" href="/booking">Book</a></div></div>
-        <div><p className="mb-4 font-bold">Visit</p><p className="text-sm leading-7 text-white/65">Demo salon<br/>Karachi, Pakistan<br/>Asia/Karachi</p></div>
+      <div className="container-shell grid gap-10 py-14 md:grid-cols-[1.5fr_.75fr_1fr]">
+        <div>
+          <BrandLogo inverse />
+          <p className="mt-5 max-w-sm text-sm leading-7 text-white/65">{salon?.tagline ?? "Your Beauty, Your Way"}</p>
+          <div className="mt-6 flex gap-3">
+            <a href={salon?.instagram || "https://instagram.com"} target="_blank" rel="noreferrer" aria-label="Instagram" title={salon?.instagram ? "Instagram" : "Instagram (configure Beautique account in Settings)"} className="grid size-10 place-items-center rounded-full border border-white/15 text-white/75 hover:border-gold hover:text-gold">
+              <Camera size={18} />
+            </a>
+            <a href={salon?.facebook || "https://facebook.com"} target="_blank" rel="noreferrer" aria-label="Facebook" title={salon?.facebook ? "Facebook" : "Facebook (configure Beautique account in Settings)"} className="grid size-10 place-items-center rounded-full border border-white/15 text-white/75 hover:border-gold hover:text-gold">
+              <Users size={18} />
+            </a>
+            <a href={salon?.youtube || "https://youtube.com"} target="_blank" rel="noreferrer" aria-label="YouTube" title={salon?.youtube ? "YouTube" : "YouTube (configure Beautique account in Settings)"} className="grid size-10 place-items-center rounded-full border border-white/15 text-white/75 hover:border-gold hover:text-gold">
+              <Play size={18} />
+            </a>
+          </div>
+        </div>
+        <div>
+          <p className="mb-5 font-bold">Explore</p>
+          <div className="space-y-3 text-sm text-white/65">
+            <Link href="/" className="block hover:text-gold">Home</Link>
+            <Link href="/services" className="block hover:text-gold">Services & Prices</Link>
+            <Link href="/manage" className="block hover:text-gold">My Appointments</Link>
+            <Link href="/contact" className="block hover:text-gold">Contact Us</Link>
+          </div>
+        </div>
+        <div>
+          <p className="mb-5 font-bold">Visit Beautique</p>
+          <div className="space-y-4 text-sm leading-6 text-white/65">
+            <p className="flex gap-3"><MapPin size={17} className="mt-1 shrink-0 text-gold" />{salon?.address || "Address is set in salon settings"}</p>
+            {salon?.phone && <a href={`tel:${salon.phone}`} className="flex gap-3 hover:text-gold"><Phone size={17} className="mt-1 shrink-0 text-gold" />{salon.phone}</a>}
+            {salon?.email && <a href={`mailto:${salon.email}`} className="flex gap-3 hover:text-gold"><Mail size={17} className="mt-1 shrink-0 text-gold" />{salon.email}</a>}
+          </div>
+        </div>
       </div>
-      <div className="border-t border-white/10 py-5 text-center text-xs text-white/50">© 2026 Beautique. Frontend demonstration.</div>
+      <div className="border-t border-white/10">
+        <div className="container-shell flex flex-col gap-2 py-5 text-center text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between sm:text-left">
+          <p>{currentYear ? `© ${currentYear} ` : "© "}{salon?.name ?? "Beautique"} — All rights reserved.</p>
+          <p>Asia/Karachi</p>
+        </div>
+      </div>
     </footer>
   );
 }
