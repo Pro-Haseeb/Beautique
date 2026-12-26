@@ -1,0 +1,273 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGODB_URI")
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum Weekday {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+model Admin {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  email        String   @unique
+  passwordHash String
+  name         String
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model LoginAttempt {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String
+  ip        String
+  success   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+}
+
+model AIUsage {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}
+
+model Customer {
+  id           String        @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  email        String?
+  phone        String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
+
+  @@index([phone])
+  @@index([email])
+}
+
+model Staff {
+  id           String          @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  role         String
+  email        String?         @unique
+  phone        String?
+  active       Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  services     StaffService[]
+  schedules    StaffSchedule[]
+  breaks       StaffBreak[]
+  leaves       StaffLeave[]
+  appointments Appointment[]
+}
+
+model ServiceCategory {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  name      String    @unique
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  services  Service[]
+}
+
+model Service {
+  id                  String               @id @default(auto()) @map("_id") @db.ObjectId
+  categoryId          String               @db.ObjectId
+  name                String
+  description         String?
+  imageUrl            String?
+  price               Int
+  durationMin         Int
+  active              Boolean              @default(true)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  category            ServiceCategory      @relation(fields: [categoryId], references: [id])
+  staff               StaffService[]
+  appointmentServices AppointmentService[]
+
+  @@unique([categoryId, name])
+  @@index([active])
+}
+
+model StaffService {
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  staffId   String  @db.ObjectId
+  serviceId String  @db.ObjectId
+  staff     Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, serviceId])
+  @@index([serviceId])
+}
+
+model StaffSchedule {
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  staffId   String  @db.ObjectId
+  weekday   Weekday
+  startTime String
+  endTime   String
+  active    Boolean @default(true)
+  staff     Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, weekday])
+}
+
+model StaffBreak {
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  staffId   String  @db.ObjectId
+  weekday   Weekday
+  startTime String
+  endTime   String
+  staff     Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, weekday])
+}
+
+model StaffLeave {
+  id      String   @id @default(auto()) @map("_id") @db.ObjectId
+  staffId String   @db.ObjectId
+  startAt DateTime
+  endAt   DateTime
+  reason  String?
+  staff   Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, startAt, endAt])
+}
+
+model Appointment {
+  id               String                     @id @default(auto()) @map("_id") @db.ObjectId
+  reference        String                     @unique
+  idempotencyKey   String?
+  customerId       String                     @db.ObjectId
+  staffId          String?                    @db.ObjectId
+  startAt          DateTime
+  endAt            DateTime
+  status           AppointmentStatus          @default(PENDING)
+  notes            String?
+  totalPrice       Int
+  totalDurationMin Int
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+  fixedSlotId      String?                    @db.ObjectId
+  fixedSlot        FixedSlot?                 @relation(fields: [fixedSlotId], references: [id])
+  customer         Customer                   @relation(fields: [customerId], references: [id])
+  staff            Staff?                     @relation(fields: [staffId], references: [id])
+  services         AppointmentService[]
+  history          AppointmentStatusHistory[]
+
+  @@index([staffId, startAt, endAt])
+  @@index([customerId])
+  @@index([status])
+  @@index([startAt])
+}
+
+model AppointmentService {
+  id               String      @id @default(auto()) @map("_id") @db.ObjectId
+  appointmentId    String      @db.ObjectId
+  serviceId        String      @db.ObjectId
+  nameSnapshot     String
+  priceSnapshot    Int
+  durationSnapshot Int
+  appointment      Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  service          Service     @relation(fields: [serviceId], references: [id])
+
+  @@index([appointmentId])
+  @@index([serviceId])
+}
+
+model AppointmentStatusHistory {
+  id            String            @id @default(auto()) @map("_id") @db.ObjectId
+  appointmentId String            @db.ObjectId
+  status        AppointmentStatus
+  changedBy     String?
+  changedAt     DateTime          @default(now())
+  appointment   Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId, changedAt])
+}
+
+model SalonSettings {
+  id                    String   @id @default(auto()) @map("_id") @db.ObjectId
+  name                  String   @default("Beautique")
+  tagline               String   @default("Your Beauty, Your Way")
+  phone                 String?
+  email                 String?
+  address               String?
+  timezone              String   @default("Asia/Karachi")
+  cancellationPolicy    String?
+  reschedulingPolicy    String?
+  slotIntervalMin       Int      @default(15)
+  bufferMinutes         Int      @default(0)
+  minimumNoticeMinutes  Int      @default(60)
+  maxAdvanceBookingDays Int      @default(90)
+  autoApproval          Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model BusinessHours {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  weekday   Weekday  @unique
+  isClosed  Boolean  @default(false)
+  openTime  String?
+  closeTime String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FixedSlot {
+  id           String        @id @default(auto()) @map("_id") @db.ObjectId
+  dateKey      String
+  time         String
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
+
+  @@unique([dateKey, time])
+  @@index([dateKey, active])
+}
+
+model SpecialClosure {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  dateKey   String   @unique
+  reason    String?
+  createdAt DateTime @default(now())
+}
+
+model StaffLock {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  staffId   String   @unique @db.ObjectId
+  revision  Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model IdempotencyKey {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  key           String   @unique
+  appointmentId String   @db.ObjectId
+  createdAt     DateTime @default(now())
+}

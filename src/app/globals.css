@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+:root {
+  --ivory: #fffdf8;
+  --cream: #f7f1e7;
+  --rose: #c98191;
+  --rose-soft: #f2dfe3;
+  --gold: #c8a96b;
+  --charcoal: #292625;
+  --muted: #756f69;
+}
+
+@theme inline {
+  --color-ivory: var(--ivory);
+  --color-cream: var(--cream);
+  --color-rose: var(--rose);
+  --color-rose-soft: var(--rose-soft);
+  --color-gold: var(--gold);
+  --color-charcoal: var(--charcoal);
+  --font-sans: var(--font-manrope);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--ivory); color: var(--charcoal); font-family: var(--font-manrope), sans-serif; }
+button, input, textarea, select { font: inherit; }
+.font-display { font-family: var(--font-playfair), serif; }
+.container-shell { width: min(1180px, calc(100% - 2rem)); margin-inline: auto; }
+.eyebrow { font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; color: #9c7652; }
+.focus-ring { outline: none; }
+.focus-ring:focus-visible { box-shadow: 0 0 0 3px rgba(200,169,107,.35); }
