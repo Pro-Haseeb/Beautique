@@ -8,7 +8,7 @@ import { BrandLogo } from "./brand-logo";
 
 const links = [
   ["Home", "/"],
-  ["Services & Prices", "/services"],
+  ["Salons", "/salons"],
   ["My Appointments", "/manage"],
   ["Contact Us", "/contact"],
 ];
@@ -27,13 +27,16 @@ export function CustomerNav() {
               {label}
             </a>
           ))}
-          <Link href="/admin/login" className="rounded-full border border-charcoal/20 px-4 py-2.5 text-sm font-bold hover:border-charcoal hover:bg-charcoal hover:text-white">
-            Admin Login
+          <Link href="/salon/login" className="rounded-full border border-charcoal/20 px-4 py-2.5 text-sm font-bold hover:border-charcoal hover:bg-charcoal hover:text-white">
+            Salon Login
+          </Link>
+          <Link href="/register" className="rounded-full bg-rose px-4 py-2.5 text-sm font-bold text-white">
+            Register Salon
           </Link>
         </nav>
         <button className="focus-ring lg:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu">{open ? <X /> : <Menu />}</button>
       </div>
-      {open && <nav className="border-t border-charcoal/10 px-5 py-5 lg:hidden" aria-label="Mobile navigation">{links.map(([label, href]) => <a key={href} href={href} className={`block py-3 font-semibold ${isActive(href) ? "text-rose" : ""}`}>{label}</a>)}<Link href="/admin/login" className="mt-3 block rounded-full border border-charcoal/20 px-5 py-3 text-center font-bold">Admin Login</Link></nav>}
+      {open && <nav className="border-t border-charcoal/10 px-5 py-5 lg:hidden" aria-label="Mobile navigation">{links.map(([label, href]) => <a key={href} href={href} className={`block py-3 font-semibold ${isActive(href) ? "text-rose" : ""}`}>{label}</a>)}<Link href="/salon/login" className="mt-3 block rounded-full border border-charcoal/20 px-5 py-3 text-center font-bold">Salon Login</Link><Link href="/register" className="mt-3 block rounded-full bg-rose px-5 py-3 text-center font-bold text-white">Register Salon</Link></nav>}
     </header>
   );
 }

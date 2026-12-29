@@ -38,9 +38,11 @@ export function CustomerFooter() {
           <p className="mb-5 font-bold">Explore</p>
           <div className="space-y-3 text-sm text-white/65">
             <Link href="/" className="block hover:text-gold">Home</Link>
-            <Link href="/services" className="block hover:text-gold">Services & Prices</Link>
+            <Link href="/salons" className="block hover:text-gold">Salon Directory</Link>
             <Link href="/manage" className="block hover:text-gold">My Appointments</Link>
             <Link href="/contact" className="block hover:text-gold">Contact Us</Link>
+            <Link href="/register" className="block hover:text-gold">Register Your Salon</Link>
+            <Link href="/salon/login" className="block hover:text-gold">Salon Login</Link>
           </div>
         </div>
         <div>

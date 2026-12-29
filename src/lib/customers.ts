@@ -9,12 +9,12 @@ import { normalizePkPhone, phoneLookupValues, samePersonName } from "@/lib/phone
  */
 export async function resolveBookingCustomer(
   tx: Prisma.TransactionClient,
-  input: { name: string; phone: string; email?: string | null },
+  input: { name: string; phone: string; email?: string | null; salonId?: string },
 ) {
   const phone = normalizePkPhone(input.phone);
   if (!phone) throw new Error("INVALID_PHONE");
   const matches = await tx.customer.findMany({
-    where: { phone: { in: phoneLookupValues(input.phone) }, archived: false },
+    where: { phone: { in: phoneLookupValues(input.phone) }, archived: false, ...(input.salonId ? { salonId: input.salonId } : {}) },
   });
   const existing = matches.find((customer) => samePersonName(customer.name, input.name));
   if (existing) {
@@ -26,6 +26,7 @@ export async function resolveBookingCustomer(
   }
   return tx.customer.create({
     data: {
+      salonId: input.salonId,
       publicCode: `CUS-${randomBytes(4).toString("hex").toUpperCase()}`,
       name: input.name.trim().replace(/\s+/g, " "),
       phone,

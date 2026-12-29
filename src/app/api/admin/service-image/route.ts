@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   }
 
   const timestamp = Math.floor(Date.now() / 1000);
-  const folder = "beautique/services";
+  const folder = "beautique/salons";
   const signature = createHash("sha1")
     .update(`folder=${folder}&timestamp=${timestamp}${apiSecret}`)
     .digest("hex");

@@ -1,20 +1,37 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { defaultSalonWorkingDays } from "@/lib/scheduling";
 
-export async function GET() {
-  const [settings, hours] = await Promise.all([
-    prisma.salonSettings.findFirst(),
-    prisma.businessHours.findMany({ orderBy: { weekday: "asc" } }),
-  ]);
+const weekdays = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+
+export async function GET(request: NextRequest) {
+  const requestedSalonId = request.nextUrl.searchParams.get("salonId");
+  if (requestedSalonId && !/^[a-f\d]{24}$/i.test(requestedSalonId)) {
+    return NextResponse.json({ error: "Invalid salon" }, { status: 400 });
+  }
+  const salon = requestedSalonId
+    ? await prisma.salon.findFirst({ where: { id: requestedSalonId, status: "APPROVED", active: true }, include: { settings: true } })
+    : await prisma.salon.findFirst({ where: { slug: "beautique", status: "APPROVED", active: true }, include: { settings: true } });
+  if (requestedSalonId && !salon) return NextResponse.json({ error: "Salon not found" }, { status: 404 });
+
+  const settings = salon?.settings[0] ?? await prisma.salonSettings.findFirst();
+  const workingDays = settings?.workingDays.length ? settings.workingDays : defaultSalonWorkingDays;
+  const hours = weekdays.map((weekday) => ({
+    weekday,
+    isClosed: !workingDays.includes(weekday) || settings?.weeklyHolidays.includes(weekday) === true,
+    openTime: settings?.openTime ?? "11:00",
+    closeTime: settings?.closeTime ?? "23:00",
+  }));
   return NextResponse.json({
     data: {
-      name: settings?.name ?? "Beautique",
+      id: salon?.id ?? settings?.salonId ?? null,
+      name: salon?.name ?? settings?.name ?? "Beautique",
       tagline: settings?.tagline ?? "Your Beauty, Your Way",
-      description: settings?.description ?? "Beautique is a single-location salon with online appointment booking.",
-      phone: settings?.phone ?? "",
+      description: salon?.description ?? settings?.description ?? "Beautique is a salon with online appointment booking.",
+      phone: salon?.phone ?? settings?.phone ?? "",
       whatsapp: settings?.whatsapp ?? "",
-      email: settings?.email ?? "",
-      address: settings?.address ?? "",
+      email: salon?.email ?? settings?.email ?? "",
+      address: salon?.address ?? settings?.address ?? "",
       instagram: settings?.instagram ?? "",
       facebook: settings?.facebook ?? "",
       youtube: settings?.youtube ?? "",
@@ -24,6 +41,8 @@ export async function GET() {
       cancellationNoticeHours: settings?.cancellationNoticeHours ?? 24,
       autoApproval: settings?.autoApproval ?? true,
       hours,
+      openTime: settings?.openTime ?? "11:00",
+      closeTime: settings?.closeTime ?? "23:00",
     },
   });
 }

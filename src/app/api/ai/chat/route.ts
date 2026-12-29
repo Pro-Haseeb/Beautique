@@ -7,6 +7,7 @@ const bodySchema = z.object({
     role: z.enum(["user", "assistant"]),
     content: z.string().trim().min(1).max(2000),
   })).min(1).max(12),
+  salonId: z.string().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -14,7 +15,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Please enter a valid message." }, { status: 400 });
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   try {
-    const result = await sendBeautyChat(parsed.data.messages, ip);
+    const result = await sendBeautyChat(parsed.data.messages, ip, parsed.data.salonId);
     return NextResponse.json({ data: result });
   } catch (error) {
     const status = error instanceof Object && "status" in error ? Number((error as {status?:number}).status) : 500;

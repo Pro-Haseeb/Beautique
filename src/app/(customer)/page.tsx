@@ -2,8 +2,8 @@
 
 import { ArrowRight, Quote, Sparkles, Star } from "lucide-react";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
-type Service = { id: string; name: string; description: string | null; imageUrl: string | null; price: number; durationMin: number; featured: boolean; category: { name: string } };
 type Hour = { weekday: string; isClosed: boolean; openTime: string | null; closeTime: string | null };
 
 const steps = ["Choose your services.", "Select an available date and time.", "Confirm your appointment.", "Visit the salon."];
@@ -14,19 +14,16 @@ const reviews = [
 ];
 
 export default function HomePage() {
-  const [services, setServices] = useState<Service[]>([]);
   const [hours, setHours] = useState<Hour[]>([]);
   const [salon, setSalon] = useState<{ tagline?: string; description?: string; phone?: string; email?: string; address?: string } | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    Promise.all([fetch("/api/services").then((response) => response.json()), fetch("/api/public/salon").then((response) => response.json())])
-      .then(([serviceBody, salonBody]) => { setServices(serviceBody.data ?? []); setSalon(salonBody.data); setHours(salonBody.data?.hours ?? []); })
+    fetch("/api/public/salon")
+      .then((response) => response.json())
+      .then((salonBody) => { setSalon(salonBody.data); setHours(salonBody.data?.hours ?? []); })
       .catch(() => setError("Live salon information could not be loaded."));
   }, []);
-
-  const featured = services.filter((service) => service.featured);
-  const shown = (featured.length ? featured : services).slice(0, 4);
 
   return (
     <>
@@ -38,29 +35,13 @@ export default function HomePage() {
             <p className="mt-7 max-w-lg text-lg leading-8 text-charcoal/70">{salon?.description}</p>
             <div className="mt-9 flex flex-wrap gap-3">
               <a href="/booking" className="rounded-full bg-rose px-6 py-4 font-bold text-white">Book Appointment <ArrowRight className="ml-2 inline" size={17} /></a>
-              <a href="/services" className="rounded-full border border-charcoal/20 px-6 py-4 font-bold">Explore Services</a>
+              <Link href="/salons" className="rounded-full border border-gold/50 px-6 py-4 font-bold text-charcoal">Find a Salon</Link>
             </div>
           </div>
           <img className="h-[520px] w-full rounded-[2.5rem] object-cover" src="https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=1200&q=85" alt="Stylist working on a client's hair in a salon" />
         </div>
       </section>
       {error && <p role="alert" className="container-shell py-6 text-red-700">{error}</p>}
-      <section className="container-shell py-20">
-        <p className="eyebrow">Popular services</p>
-        <h2 className="font-display mt-3 text-4xl">Featured from the live catalog</h2>
-        {!shown.length && <p className="mt-6 text-muted">Active services will appear here after they are added in the administrator dashboard.</p>}
-        <div className="mt-9 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {shown.map((service) => <article key={service.id} className="card-hover hover-lift overflow-hidden rounded-3xl border border-charcoal/10 bg-white shadow-sm">
-            {service.imageUrl ? <img src={service.imageUrl} alt="" className="h-52 w-full object-cover" /> : <div className="grid h-52 place-items-center bg-rose-soft font-display text-3xl text-rose">B</div>}
-            <div className="p-5">
-              <h3 className="font-bold">{service.name}</h3>
-              <p className="mt-2 text-sm leading-6 text-muted">{service.description}</p>
-              <p className="mt-3 text-sm">PKR {Number(service.price).toLocaleString("en-PK")} · {service.durationMin} min</p>
-              <a href={`/booking?service=${service.id}`} className="mt-4 inline-block text-sm font-bold text-rose">Book Now</a>
-            </div>
-          </article>)}
-        </div>
-      </section>
       <section className="bg-rose-soft/60 py-20">
         <div className="container-shell">
           <div className="mx-auto max-w-2xl text-center">

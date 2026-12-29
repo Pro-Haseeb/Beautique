@@ -16,6 +16,19 @@ enum AppointmentStatus {
   NO_SHOW
 }
 
+enum UserRole {
+  SYSTEM_ADMIN
+  SALON_ADMIN
+  CUSTOMER
+}
+
+enum SalonStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
 enum Weekday {
   MONDAY
   TUESDAY
@@ -26,14 +39,94 @@ enum Weekday {
   SUNDAY
 }
 
+enum ServiceCategoryType {
+  HAIR_CARE
+  SKIN_CARE
+  NAIL_CARE
+  MAKEUP
+  HAIR_REMOVAL
+  MASSAGE_SPA
+  MENS_GROOMING
+  EYELASHES_EYEBROWS
+  HENNA_MEHNDI
+  BEAUTY_PACKAGES
+  OTHER
+}
+
 model Admin {
   id           String   @id @default(auto()) @map("_id") @db.ObjectId
   email        String   @unique
   passwordHash String
   name         String
   active       Boolean  @default(true)
+  role         UserRole @default(SYSTEM_ADMIN)
+  salonId      String?  @db.ObjectId
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model User {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         UserRole
+  active       Boolean  @default(true)
+  salonId      String?  @db.ObjectId
+  salon        Salon?   @relation(fields: [salonId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([role, active])
+  @@index([salonId])
+}
+
+model Salon {
+  id                String             @id @default(auto()) @map("_id") @db.ObjectId
+  name              String
+  slug              String             @unique
+  ownerName         String
+  email             String             @unique
+  phone             String
+  address           String
+  city              String
+  description       String?
+  logoUrl           String?
+  coverImageUrl     String?
+  status            SalonStatus        @default(PENDING)
+  active            Boolean            @default(false)
+  rejectionReason   String?
+  suspensionReason  String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  users             User[]
+  salonAdmins       SalonAdmin[]
+  settings          SalonSettings[]
+  categories        ServiceCategory[]
+  subcategories     Subcategory[]
+  services          Service[]
+  serviceVariations ServiceVariation[]
+  customers         Customer[]
+  appointments      Appointment[]
+
+  @@index([status, active])
+  @@index([city])
+  @@index([name])
+}
+
+model SalonAdmin {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String   @unique @db.ObjectId
+  salonId      String   @db.ObjectId
+  name         String
+  email        String   @unique
+  passwordHash String
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  salon        Salon    @relation(fields: [salonId], references: [id])
+
+  @@index([salonId, active])
 }
 
 model LoginAttempt {
@@ -56,24 +149,27 @@ model AIUsage {
 }
 
 model Customer {
-  id               String         @id @default(auto()) @map("_id") @db.ObjectId
-  publicCode       String?
-  name             String
-  email            String?
-  phone            String
-  archived         Boolean        @default(false)
-  preferences      String?
-  preferredTiming  String?
-  tags             String[]       @default([])
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
-  appointments     Appointment[]
-  notes            CustomerNote[]
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  salonId         String?        @db.ObjectId
+  salon           Salon?         @relation(fields: [salonId], references: [id])
+  publicCode      String?
+  name            String
+  email           String?
+  phone           String
+  archived        Boolean        @default(false)
+  preferences     String?
+  preferredTiming String?
+  tags            String[]       @default([])
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  appointments    Appointment[]
+  notes           CustomerNote[]
 
   @@index([phone])
   @@index([email])
   @@index([publicCode])
   @@index([archived])
+  @@index([salonId, phone])
 }
 
 model CustomerNote {
@@ -88,6 +184,7 @@ model CustomerNote {
 
 model Staff {
   id           String          @id @default(auto()) @map("_id") @db.ObjectId
+  salonId      String?         @db.ObjectId
   name         String
   role         String
   email        String?         @unique
@@ -103,35 +200,91 @@ model Staff {
 }
 
 model ServiceCategory {
-  id          String    @id @default(auto()) @map("_id") @db.ObjectId
-  name        String    @unique
+  id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  salonId       String?       @db.ObjectId
+  salon         Salon?        @relation(fields: [salonId], references: [id])
+  name          String
+  description   String?
+  imageUrl      String?
+  sortOrder     Int           @default(0)
+  active        Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  services      Service[]
+  subcategories Subcategory[]
+
+  @@unique([salonId, name])
+  @@index([salonId, active])
+}
+
+model Subcategory {
+  id          String          @id @default(auto()) @map("_id") @db.ObjectId
+  salonId     String          @db.ObjectId
+  categoryId  String          @db.ObjectId
+  name        String
   description String?
-  imageUrl    String?
-  sortOrder   Int       @default(0)
-  active      Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  active      Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  salon       Salon           @relation(fields: [salonId], references: [id])
+  category    ServiceCategory @relation(fields: [categoryId], references: [id])
   services    Service[]
+
+  @@unique([salonId, categoryId, name])
+  @@index([salonId, categoryId, active])
 }
 
 model Service {
   id                  String               @id @default(auto()) @map("_id") @db.ObjectId
-  categoryId          String               @db.ObjectId
+  salonId             String?              @db.ObjectId
+  salon               Salon?               @relation(fields: [salonId], references: [id])
+  categoryId          String?              @db.ObjectId
+  subcategoryId       String?              @db.ObjectId
+  subcategory         Subcategory?         @relation(fields: [subcategoryId], references: [id])
   name                String
+  shortDescription    String?
   description         String?
+  includedDetails     String[]             @default([])
   imageUrl            String?
   price               Int
   durationMin         Int
+  gender              String               @default("UNISEX")
+  serviceCategory     ServiceCategoryType?
+  benefits            String?
+  suitablePreferences String[]
+  styles              String[]             @default([])
+  colors              String[]             @default([])
   featured            Boolean              @default(false)
   active              Boolean              @default(true)
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
-  category            ServiceCategory      @relation(fields: [categoryId], references: [id])
+  category            ServiceCategory?     @relation(fields: [categoryId], references: [id])
   staff               StaffService[]
   appointmentServices AppointmentService[]
+  variations          ServiceVariation[]
 
   @@unique([categoryId, name])
   @@index([active])
+  @@index([salonId, active])
+  @@index([salonId, categoryId])
+}
+
+model ServiceVariation {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  salonId     String   @db.ObjectId
+  serviceId   String   @db.ObjectId
+  name        String
+  description String?
+  price       Int?
+  durationMin Int?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  salon       Salon    @relation(fields: [salonId], references: [id])
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, name])
+  @@index([salonId, active])
 }
 
 model StaffService {
@@ -181,6 +334,8 @@ model StaffLeave {
 
 model Appointment {
   id               String                     @id @default(auto()) @map("_id") @db.ObjectId
+  salonId          String?                    @db.ObjectId
+  salon            Salon?                     @relation(fields: [salonId], references: [id])
   reference        String                     @unique
   idempotencyKey   String?
   customerId       String                     @db.ObjectId
@@ -204,17 +359,21 @@ model Appointment {
   @@index([customerId])
   @@index([status])
   @@index([startAt])
+  @@index([salonId, startAt])
+  @@index([salonId, status])
 }
 
 model AppointmentService {
-  id               String      @id @default(auto()) @map("_id") @db.ObjectId
-  appointmentId    String      @db.ObjectId
-  serviceId        String      @db.ObjectId
-  nameSnapshot     String
-  priceSnapshot    Int
-  durationSnapshot Int
-  appointment      Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
-  service          Service     @relation(fields: [serviceId], references: [id])
+  id                String      @id @default(auto()) @map("_id") @db.ObjectId
+  appointmentId     String      @db.ObjectId
+  serviceId         String      @db.ObjectId
+  variationId       String?     @db.ObjectId
+  variationSnapshot String?
+  nameSnapshot      String
+  priceSnapshot     Int
+  durationSnapshot  Int
+  appointment       Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  service           Service     @relation(fields: [serviceId], references: [id])
 
   @@index([appointmentId])
   @@index([serviceId])
@@ -232,35 +391,40 @@ model AppointmentStatusHistory {
 }
 
 model SalonSettings {
-  id                    String   @id @default(auto()) @map("_id") @db.ObjectId
-  name                  String   @default("Beautique")
-  tagline               String   @default("Your Beauty, Your Way")
-  phone                 String?
-  email                 String?
-  address               String?
-  timezone              String   @default("Asia/Karachi")
-  description           String?
-  whatsapp              String?
-  instagram             String?
-  facebook              String?
-  youtube               String?
-  cancellationPolicy    String?
-  reschedulingPolicy    String?
-  openTime              String   @default("10:00")
-  closeTime             String   @default("21:00")
-  weeklyHolidays        String[] @default([])
-  specialClosureDates   String[] @default([])
-  slotIntervalMin       Int      @default(15)
-  bufferMinutes         Int      @default(0)
-  minimumNoticeMinutes  Int      @default(60)
-  maxAdvanceBookingDays Int      @default(90)
-  cancellationNoticeHours Int    @default(24)
-  autoApproval          Boolean  @default(true)
-  vipCompletedVisits    Int      @default(5)
-  vipSpendPkr           Int      @default(50000)
-  inactiveDays          Int      @default(180)
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  id                      String   @id @default(auto()) @map("_id") @db.ObjectId
+  salonId                 String?  @db.ObjectId
+  salon                   Salon?   @relation(fields: [salonId], references: [id])
+  name                    String   @default("Beautique")
+  tagline                 String   @default("Your Beauty, Your Way")
+  phone                   String?
+  email                   String?
+  address                 String?
+  timezone                String   @default("Asia/Karachi")
+  description             String?
+  whatsapp                String?
+  instagram               String?
+  facebook                String?
+  youtube                 String?
+  cancellationPolicy      String?
+  reschedulingPolicy      String?
+  openTime                String   @default("11:00")
+  closeTime               String   @default("23:00")
+  workingDays             String[] @default(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"])
+  weeklyHolidays          String[] @default([])
+  specialClosureDates     String[] @default([])
+  slotIntervalMin         Int      @default(15)
+  bufferMinutes           Int      @default(0)
+  minimumNoticeMinutes    Int      @default(60)
+  maxAdvanceBookingDays   Int      @default(90)
+  cancellationNoticeHours Int      @default(24)
+  autoApproval            Boolean  @default(true)
+  vipCompletedVisits      Int      @default(5)
+  vipSpendPkr             Int      @default(50000)
+  inactiveDays            Int      @default(180)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  @@unique([salonId])
 }
 
 model BusinessHours {

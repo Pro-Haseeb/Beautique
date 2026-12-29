@@ -16,8 +16,8 @@ export default function ManagePage() {
     if (!selected?.startAt || !newStart) return;
     const date = newStart.slice(0, 10);
     const serviceIds = (selected.services ?? []).map((service: any) => service.serviceId).join(",");
-    if (!date || !serviceIds) return;
-    const params = new URLSearchParams({ date, serviceIds });
+    if (!date || !serviceIds || !selected.salonId) return;
+    const params = new URLSearchParams({ date, serviceIds, salonId: selected.salonId });
     params.set("excludeAppointmentId", selected.id);
     fetch("/api/availability?" + params)
       .then((response) => response.json())
@@ -60,6 +60,17 @@ export default function ManagePage() {
     const body = await response.json();
     if (!response.ok) {
       setError(body.error || "Request failed");
+      if (action === "reschedule" && selected.salonId && newStart) {
+        const params = new URLSearchParams({
+          date: newStart.slice(0, 10),
+          serviceIds: (selected.services ?? []).map((service: any) => service.serviceId).join(","),
+          salonId: selected.salonId,
+          excludeAppointmentId: selected.id,
+        });
+        const refreshed = await fetch("/api/availability?" + params);
+        const refreshedBody = await refreshed.json();
+        setSlots(refreshedBody.data ?? []);
+      }
       return;
     }
     setNewStart("");
