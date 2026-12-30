@@ -119,7 +119,8 @@ export default function AdminSection({params}:{params:Promise<{section:string[]}
  return <><div className="flex items-end justify-between"><div><p className="eyebrow">Management</p><h1 className="mt-2 font-display text-4xl">{title}</h1></div>{mutable.has(key)&&!isProfile&&<button onClick={()=>{setEditing(null);setOpen(true)}} className="rounded-xl bg-charcoal px-4 py-3 text-sm font-bold text-white">Add new</button>}</div>
  {error&&<p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
  {notice&&<p role="status" className="mt-5 rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
- {isProfile&&<form key={data?"salon-profile-loaded":"salon-profile-loading"} onSubmit={submit} className="mt-6 max-w-3xl space-y-5 rounded-2xl border bg-white p-5 sm:p-8">
+ {isProfile&&<>
+ <form key={data?"salon-profile-loaded":"salon-profile-loading"} onSubmit={submit} className="mt-6 max-w-3xl space-y-5 rounded-2xl border bg-white p-5 sm:p-8">
   <div className="grid gap-4 sm:grid-cols-2">
    <Field label="Salon name" name="name" defaultValue={data?.name}/>
    <Field label="Tagline" name="tagline" defaultValue={data?.tagline} optional/>
@@ -148,7 +149,9 @@ export default function AdminSection({params}:{params:Promise<{section:string[]}
    <Field label="YouTube URL" name="youtube" defaultValue={data?.youtube} optional/>
   </div>
   <button className="rounded-xl bg-charcoal px-5 py-3 font-bold text-white">Save profile</button>
- </form>}
+ </form>
+ <ChangeSalonPassword/>
+ </>}
  {["reports","revenue-management"].includes(key)&&<div className="mt-6 rounded-2xl border bg-white p-5">
   <div className="flex flex-wrap gap-3"><input type="date" value={reportStart} onChange={e=>setReportStart(e.target.value)} className="rounded-xl border p-2" aria-label="Report start"/><input type="date" value={reportEnd} onChange={e=>setReportEnd(e.target.value)} className="rounded-xl border p-2" aria-label="Report end"/><button onClick={()=>{const today=new Date().toISOString().slice(0,10);setReportStart(today);setReportEnd(today)}} className="rounded-xl border px-3">Today</button><button onClick={()=>{const d=new Date();const end=d.toISOString().slice(0,10);setReportEnd(end);setReportStart(new Date(d.getTime()-7*86400000).toISOString().slice(0,10))}} className="rounded-xl border px-3">Last 7 days</button><button onClick={()=>{const d=new Date();const end=d.toISOString().slice(0,10);setReportEnd(end);setReportStart(new Date(d.getTime()-30*86400000).toISOString().slice(0,10))}} className="rounded-xl border px-3">Last 30 days</button></div>
   {data&&<><div className="mt-5 grid gap-4 sm:grid-cols-3"><div className="rounded-xl bg-cream p-4"><p className="text-xs text-muted">Recorded revenue</p><p className="mt-2 text-2xl font-bold">PKR {Number(data.revenue||0).toLocaleString("en-PK")}</p></div><div className="rounded-xl bg-cream p-4"><p className="text-xs text-muted">Appointments</p><p className="mt-2 text-2xl font-bold">{data.appointmentCount||0}</p></div><div className="rounded-xl bg-cream p-4"><p className="text-xs text-muted">Recorded only</p><p className="mt-2 text-sm font-bold">Completed appointments</p></div></div>
@@ -251,3 +254,33 @@ function formatAdminValue(key:string,value:any){
 function Field({label,name,type="text",defaultValue="",readOnly=false,optional=false}:{label:string,name:string,type?:string,defaultValue?:string|number|null,readOnly?:boolean,optional?:boolean}){return <label className="block text-sm font-bold">{label}<input required={!optional&&name!=="description"&&name!=="reason"&&name!=="email"&&name!=="phone"&&name!=="address"&&name!=="tagline"&&name!=="cancellationPolicy"&&name!=="reschedulingPolicy"} name={name} type={type} readOnly={readOnly} defaultValue={defaultValue??""} className="mt-2 w-full rounded-xl border border-charcoal/15 p-3"/></label>}
 function SelectField({label,name,options,defaultValue}:{label:string,name:string,options:string[],defaultValue?:string}){return <label className="block text-sm font-bold">{label}<select name={name} defaultValue={defaultValue} className="mt-2 w-full rounded-xl border border-charcoal/15 p-3">{options.map(o=><option key={o} value={o}>{o}</option>)}</select></label>}
 function SelectObjectField({label,name,options,defaultValue}:{label:string,name:string,options:{value:string,label:string}[],defaultValue?:string}){return <label className="block text-sm font-bold">{label}<select name={name} defaultValue={defaultValue} className="mt-2 w-full rounded-xl border border-charcoal/15 p-3">{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
+
+function ChangeSalonPassword(){
+ const [error,setError]=useState("");const [notice,setNotice]=useState("");const [loading,setLoading]=useState(false);
+ async function submit(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();setError("");setNotice("");setLoading(true);
+  const formElement=event.currentTarget;const form=new FormData(formElement);
+  try{
+   const response=await fetch("/api/salon/change-password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentPassword:form.get("currentPassword"),newPassword:form.get("newPassword"),confirmPassword:form.get("confirmPassword")})});
+   const body=await response.json();
+   if(!response.ok){setError(body.error||"Unable to update password.");return;}
+   formElement.reset();setNotice(body.message||"Password updated successfully.");
+  }catch{
+   setError("Unable to reach the server. Please try again.");
+  }finally{
+   setLoading(false);
+  }
+ }
+ return <section className="mt-6 max-w-3xl rounded-2xl border bg-white p-5 sm:p-8">
+  <h2 className="font-display text-2xl">Change password</h2>
+  <p className="mt-2 text-sm text-muted">Verify your current password before setting a new one.</p>
+  <form onSubmit={submit} className="mt-5 space-y-4">
+   <label className="block text-sm font-bold">Current password<input name="currentPassword" type="password" autoComplete="current-password" required className="mt-2 w-full rounded-xl border border-charcoal/15 p-3"/></label>
+   <label className="block text-sm font-bold">New password<input name="newPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} required className="mt-2 w-full rounded-xl border border-charcoal/15 p-3"/><span className="mt-1 block text-xs font-normal text-muted">Use at least 10 characters.</span></label>
+   <label className="block text-sm font-bold">Confirm new password<input name="confirmPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} required className="mt-2 w-full rounded-xl border border-charcoal/15 p-3"/></label>
+   {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+   {notice&&<p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
+   <button disabled={loading} className="rounded-xl bg-charcoal px-5 py-3 font-bold text-white disabled:opacity-60">{loading?"Updating…":"Update password"}</button>
+  </form>
+ </section>
+}

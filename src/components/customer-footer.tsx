@@ -43,6 +43,7 @@ export function CustomerFooter() {
             <Link href="/contact" className="block hover:text-gold">Contact Us</Link>
             <Link href="/register" className="block hover:text-gold">Register Your Salon</Link>
             <Link href="/salon/login" className="block hover:text-gold">Salon Login</Link>
+            <Link href="/admin/login" className="inline-flex rounded-full border border-gold/60 px-4 py-2 font-semibold text-gold hover:bg-gold hover:text-charcoal">System Admin Login</Link>
           </div>
         </div>
         <div>

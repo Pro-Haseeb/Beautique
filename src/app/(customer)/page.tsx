@@ -1,27 +1,29 @@
 "use client";
 
-import { ArrowRight, Quote, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-type Hour = { weekday: string; isClosed: boolean; openTime: string | null; closeTime: string | null };
-
-const steps = ["Choose your services.", "Select an available date and time.", "Confirm your appointment.", "Visit the salon."];
-const reviews = [
-  { name: "Hamza Ahmed", service: "Waxing", quote: "Very professional waxing service and a clean, comfortable experience. The team was gentle, punctual and explained every step clearly." },
-  { name: "Ayesha Khan", service: "Facial", quote: "My skin felt refreshed and looked noticeably brighter. The consultation was thoughtful and the entire facial felt luxurious and relaxing." },
-  { name: "Sana Malik", service: "Hair Styling", quote: "The styling result was elegant and exactly what I wanted for my event. The appointment started on time and the staff were wonderful." },
+const steps = [
+  { title: "Choose a salon and services", description: "Explore salon listings, then select the services you want and check their listed prices and durations." },
+  { title: "Pick an available time", description: "Choose a date and one of the available appointment times for that salon." },
+  { title: "Add your details", description: "Enter your contact details, review the salon's booking policies, and check your appointment summary." },
+  { title: "Track your appointment", description: "Your booking may be confirmed right away or await salon approval. Use your mobile number to manage it." },
+];
+const platformHighlights = [
+  { title: "Explore salons in one place", description: "Browse salon profiles and discover the services each one offers." },
+  { title: "See service details upfront", description: "Review listed prices and durations before choosing what to book." },
+  { title: "Book and manage with ease", description: "Book without creating an account, then find your appointments using your mobile number." },
 ];
 
 export default function HomePage() {
-  const [hours, setHours] = useState<Hour[]>([]);
-  const [salon, setSalon] = useState<{ tagline?: string; description?: string; phone?: string; email?: string; address?: string } | null>(null);
+  const [salon, setSalon] = useState<{ tagline?: string; description?: string } | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     fetch("/api/public/salon")
       .then((response) => response.json())
-      .then((salonBody) => { setSalon(salonBody.data); setHours(salonBody.data?.hours ?? []); })
+      .then((salonBody) => { setSalon(salonBody.data); })
       .catch(() => setError("Live salon information could not be loaded."));
   }, []);
 
@@ -45,22 +47,15 @@ export default function HomePage() {
       <section className="bg-rose-soft/60 py-20">
         <div className="container-shell">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="eyebrow">Customer reviews</p>
-            <h2 className="font-display mt-3 text-4xl md:text-5xl">Loved by our guests</h2>
-            <p className="mt-4 text-muted">A few kind words from customers who visited Beautique.</p>
+            <p className="eyebrow">The Beautique experience</p>
+            <h2 className="font-display mt-3 text-4xl md:text-5xl">Beauty bookings, made simpler</h2>
+            <p className="mt-4 text-muted">Explore salons, compare service details, and keep your appointments in one place.</p>
           </div>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {reviews.map((review) => (
-              <article key={review.name} className="card-hover hover-lift relative rounded-[2rem] bg-white p-7 shadow-sm">
-                <Quote className="absolute right-7 top-7 text-rose/20" size={38} />
-                <div className="flex gap-1 text-gold" aria-label="5 out of 5 stars">
-                  {[0,1,2,3,4].map((star) => <Star key={star} size={17} fill="currentColor" />)}
-                </div>
-                <p className="mt-5 leading-7 text-charcoal/75">&ldquo;{review.quote}&rdquo;</p>
-                <div className="mt-6 border-t border-charcoal/10 pt-5">
-                  <p className="font-bold">{review.name}</p>
-                  <p className="mt-1 text-xs text-muted">{review.service} customer</p>
-                </div>
+            {platformHighlights.map((highlight) => (
+              <article key={highlight.title} className="card-hover hover-lift rounded-[2rem] bg-white p-7 shadow-sm">
+                <h3 className="font-display text-2xl">{highlight.title}</h3>
+                <p className="mt-4 leading-7 text-charcoal/75">{highlight.description}</p>
               </article>
             ))}
           </div>
@@ -68,7 +63,7 @@ export default function HomePage() {
       </section>
       <section className="container-shell py-20">
         <h2 className="font-display text-center text-4xl">How it works</h2>
-        <ol className="mt-10 grid gap-6 md:grid-cols-4">{steps.map((step, index) => <li key={step} className="rounded-3xl bg-white p-7 shadow-sm"><p className="text-xs font-bold text-gold">0{index + 1}</p><p className="mt-3 font-semibold">{step}</p></li>)}</ol>
+        <ol className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">{steps.map((step, index) => <li key={step.title} className="rounded-3xl bg-white p-7 shadow-sm"><p className="text-xs font-bold text-gold">0{index + 1}</p><h3 className="mt-3 font-semibold">{step.title}</h3><p className="mt-3 text-sm leading-6 text-muted">{step.description}</p></li>)}</ol>
       </section>
       <section className="bg-charcoal py-16 text-white">
         <div className="container-shell grid items-center gap-8 md:grid-cols-[1.4fr_.6fr]">
@@ -77,11 +72,16 @@ export default function HomePage() {
         </div>
       </section>
       <section className="container-shell grid gap-10 py-20 md:grid-cols-2">
-        <div><h2 className="font-display text-4xl">Why choose Beautique</h2><ul className="mt-6 space-y-3 text-sm leading-7 text-muted"><li>Guests can book without creating an account.</li><li>Times come from staff schedules, leave, breaks, and existing appointments.</li><li>The salon assigns a qualified stylist. Guests do not choose staff.</li><li>Prices and hours are managed from the administrator dashboard.</li></ul></div>
-        <div><h2 className="font-display text-4xl">Opening hours</h2><ul className="mt-6 space-y-2 text-sm">{hours.map((hour) => <li key={hour.weekday} className="flex justify-between border-b border-charcoal/10 py-2"><span>{hour.weekday}</span><span>{hour.isClosed ? "Closed" : `${hour.openTime} – ${hour.closeTime}`}</span></li>)}</ul></div>
+        <div><h2 className="font-display text-4xl">A clearer way to find your next appointment</h2><ul className="mt-6 space-y-3 text-sm leading-7 text-muted"><li>Browse multiple salons from one directory.</li><li>See each salon&apos;s services, listed prices, and appointment availability.</li><li>Book without an account and review your appointment status after booking.</li></ul><Link href="/salons" className="mt-6 inline-flex rounded-full bg-rose px-5 py-3 text-sm font-bold text-white">Explore salons <ArrowRight className="ml-2" size={16} /></Link></div>
+        <div className="rounded-[2rem] bg-white p-8 shadow-sm"><h2 className="font-display text-4xl">Your appointments, easy to manage</h2><p className="mt-4 leading-7 text-muted">Look up your bookings with the mobile number you used when booking. You can review their status and cancel or reschedule, subject to the salon&apos;s policies.</p><Link href="/manage" className="mt-6 inline-flex rounded-full border border-charcoal/15 px-5 py-3 text-sm font-bold text-charcoal">Manage appointments <ArrowRight className="ml-2" size={16} /></Link></div>
       </section>
       <section className="container-shell pb-16"><h2 className="font-display text-4xl">Salon gallery</h2><div className="mt-6 grid gap-4 md:grid-cols-3"><img src="https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=800&q=80" alt="Makeup brushes arranged on a salon table" className="h-64 w-full rounded-3xl object-cover" /><img src="https://images.unsplash.com/photo-1519415387722-a1c3bbef716c?auto=format&fit=crop&w=800&q=80" alt="Client receiving a facial treatment" className="h-64 w-full rounded-3xl object-cover" /><img src="https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=800&q=80" alt="Finished manicure on a client's hands" className="h-64 w-full rounded-3xl object-cover" /></div></section>
-      <section className="container-shell pb-20"><h2 className="font-display text-4xl">Questions</h2><div className="mt-6 space-y-4"><details className="rounded-2xl bg-white p-5"><summary className="font-semibold">Do I need an account?</summary><p className="mt-3 text-sm text-muted">No. Bring your booking reference and the phone number used for the appointment.</p></details><details className="rounded-2xl bg-white p-5"><summary className="font-semibold">Is the price a payment?</summary><p className="mt-3 text-sm text-muted">The total is an estimate from current service prices. Beautique does not take online payments.</p></details><details className="rounded-2xl bg-white p-5"><summary className="font-semibold">Where is the salon?</summary><p className="mt-3 text-sm text-muted">{salon?.address || "The address is published from salon settings."} {salon?.phone} {salon?.email}</p></details></div></section>
+      <section className="container-shell pb-20"><h2 className="font-display text-4xl">Frequently asked questions</h2><div className="mt-6 space-y-4">
+        <details className="rounded-2xl bg-white p-5"><summary className="font-semibold">Do I need an account to book?</summary><p className="mt-3 text-sm leading-6 text-muted">No account is needed. Enter your contact details during booking, then use the same mobile number on <Link href="/manage" className="font-semibold text-rose underline">My Appointments</Link> to look up your bookings.</p></details>
+        <details className="rounded-2xl bg-white p-5"><summary className="font-semibold">When is my appointment confirmed?</summary><p className="mt-3 text-sm leading-6 text-muted">Some salons confirm bookings automatically. If a salon requires approval, your booking stays pending until it is reviewed. You can check its status under My Appointments.</p></details>
+        <details className="rounded-2xl bg-white p-5"><summary className="font-semibold">Do I pay online through Beautique?</summary><p className="mt-3 text-sm leading-6 text-muted">No. Beautique does not process online payments. The total shown is calculated from the selected salon&apos;s listed service prices.</p></details>
+        <details className="rounded-2xl bg-white p-5"><summary className="font-semibold">How can I change or cancel a booking?</summary><p className="mt-3 text-sm leading-6 text-muted">Open My Appointments and search with the mobile number used for booking. Available changes depend on the salon&apos;s cancellation and rescheduling policies.</p></details>
+      </div></section>
     </>
   );
 }
