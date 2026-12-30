@@ -18,7 +18,6 @@ type Service = {
   includedDetails: string[];
   imageUrl: string | null;
   maleImageUrl: string | null;
-  isDemo: boolean;
   price: number;
   durationMin: number;
 };
@@ -55,7 +54,6 @@ export function SalonServiceList({ salonId, services }: { salonId: string; servi
                 {!!service.includedDetails?.length && <ul className="mt-3 space-y-1 text-sm text-muted">{service.includedDetails.map((detail) => <li key={detail}>• {detail}</li>)}</ul>}
                 {service.description && <p className="mt-3 line-clamp-4 text-sm leading-6 text-charcoal/70">{service.description}</p>}
                 <p className="mt-4 font-bold">PKR {service.price.toLocaleString("en-PK")} · {service.durationMin} min</p>
-                {service.isDemo && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-950">Demonstration service: price and details await salon-owner approval. Images are illustrative stock, not photos of this salon.</p>}
                 <a href={`/booking?salon=${salonId}&service=${service.id}`} className="mt-5 inline-block rounded-full bg-rose px-5 py-2 text-sm font-bold text-white">Book Now</a>
               </div>
             </article>
