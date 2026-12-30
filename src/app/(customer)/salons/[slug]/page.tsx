@@ -48,6 +48,8 @@ export default async function SalonProfilePage({ params }: { params: Promise<{ s
           description: service.description,
           includedDetails: service.includedDetails,
           imageUrl: service.imageUrl,
+          maleImageUrl: service.maleImageUrl,
+          isDemo: service.isDemo,
           price: service.price,
           durationMin: service.durationMin,
         }))} />

@@ -47,6 +47,7 @@ export default function AdminSection({params}:{params:Promise<{section:string[]}
   const payload:Record<string,unknown>={...form,id:editing?.id,active:fd.get("active")==="on",isClosed:fd.get("isClosed")==="on",price:form.price?Number(form.price):undefined,durationMin:form.durationMin?Number(form.durationMin):undefined};
   if(key==="service-management"){
    payload.featured=fd.get("featured")==="on";
+   payload.isDemo=fd.get("isDemo")==="on";
    payload.includedDetails=[...new Map(includedDetails.map(tag=>tag.trim()).filter(Boolean).map(tag=>[tag.toLowerCase(),tag])).values()];
   }
    if(key==="appointment-management") payload.serviceIds=fd.getAll("serviceIds");
@@ -102,7 +103,7 @@ export default function AdminSection({params}:{params:Promise<{section:string[]}
  async function toggleService(row:any){
   const action=row.active?"deactivate":"activate";
   if(row.active&&!confirm(`Deactivate "${row.name}"?`))return;
-  const response=await fetch("/api/admin/resources?entity=services&id="+encodeURIComponent(row.id)+"&action=status",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({active:!row.active})});
+  const response=await fetch("/api/admin/resources?entity=services&id="+encodeURIComponent(row.id)+"&action=status",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:row.id,active:!row.active})});
   const body=await response.json();
   if(!response.ok){setError(body.error||`Unable to ${action} service`);return;}
   setNotice(`Service ${action}d.`);await load(key);
@@ -204,6 +205,7 @@ export default function AdminSection({params}:{params:Promise<{section:string[]}
    <p className="mt-2 text-xs text-muted">Drag and drop, or choose a JPG, PNG or WebP image up to 5 MB.</p>
    {serviceImagePreview&&<button type="button" onClick={()=>{setServiceImagePreview("");const input=document.querySelector<HTMLInputElement>('input[name="image"]');if(input)input.value="";}} className="mt-3 text-xs font-bold text-red-700">Remove image</button>}
   </div>
+  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="isDemo" defaultChecked={editing?.isDemo===true}/> Demonstration service — awaiting owner approval</label>
   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={editing?.active!==false}/> Active</label>
  </>}
  {isStaff&&<><Field label="Name" name="name" defaultValue={editing?.name}/><Field label="Designation" name="role" defaultValue={editing?.role}/><Field label="Specialization" name="specialization" defaultValue={editing?.role}/><Field label="Email" name="email" type="email" defaultValue={editing?.email}/><Field label="Phone" name="phone" defaultValue={editing?.phone}/><fieldset><legend className="text-sm font-bold">Assigned services</legend><div className="mt-2 grid gap-2">{services.map((s:any)=><label key={s.id} className="flex gap-2 text-sm"><input type="checkbox" name="serviceIds" value={s.id} defaultChecked={editing?.services?.some((x:any)=>x.serviceId===s.id)}/>{s.name}</label>)}</div></fieldset><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={editing?.active!==false}/> Active</label><p className="text-xs text-muted">Specialization is stored as the staff designation in the current schema.</p></>}
@@ -225,7 +227,7 @@ const statuses=["PENDING","CONFIRMED","IN_PROGRESS","COMPLETED","CANCELLED","NO_
 function rowKeyLabels(key:string,data:any[]){
  if(key==="fixed-slots")return ["Date","Time","Status"];
  if(key==="appointments"||key==="appointment-management")return ["Reference","Customer","Services","Staff","Status","Date"];
- if(key==="services"||key==="service-management")return ["Name","Service Category","Gender","Price","Duration","Status"];
+ if(key==="services"||key==="service-management")return ["Name","Service Category","Gender","Price","Duration","Status","Owner Approval"];
  if(key==="categories"||key==="category-management")return ["Name","Status"];
  if(key==="subcategories"||key==="subcategory-management")return ["Name","Category","Status"];
  if(key==="staff"||key==="staff-management")return ["Name","Designation","Email","Status"];
@@ -237,7 +239,7 @@ function rowCells(key:string,row:any){
  if(key==="appointments"||key==="appointment-management"){
   return [{key:"reference",value:row.reference},{key:"customer",value:row.customer?.name},{key:"services",value:row.services?.map((x:any)=>x.nameSnapshot).join(", ")},{key:"staff",value:row.staff?.name||"Not assigned"},{key:"status",value:row.status},{key:"startAt",value:row.startAt}];
  }
- if(key==="services"||key==="service-management")return [{key:"name",value:row.name},{key:"category",value:serviceCategoryLabel(row.serviceCategory)??"Needs category"},{key:"gender",value:row.gender},{key:"price",value:row.price},{key:"duration",value:row.durationMin},{key:"active",value:row.active}];
+ if(key==="services"||key==="service-management")return [{key:"name",value:row.name},{key:"category",value:serviceCategoryLabel(row.serviceCategory)??"Needs category"},{key:"gender",value:row.gender},{key:"price",value:row.price},{key:"duration",value:row.durationMin},{key:"active",value:row.active},{key:"demo",value:row.isDemo}];
  if(key==="categories"||key==="category-management")return [{key:"name",value:row.name},{key:"active",value:row.active}];
  if(key==="subcategories"||key==="subcategory-management")return [{key:"name",value:row.name},{key:"category",value:row.category?.name},{key:"active",value:row.active}];
  if(key==="staff"||key==="staff-management")return [{key:"name",value:row.name},{key:"role",value:row.role},{key:"email",value:row.email},{key:"active",value:row.active}];
@@ -248,6 +250,7 @@ function formatAdminValue(key:string,value:any){
  if(key==="price")return `PKR ${Number(value||0).toLocaleString("en-PK")}`;
  if(key==="duration")return `${value} min`;
  if(key==="active")return value?"Active":"Inactive";
+ if(key==="demo")return value?"Awaiting approval":"Approved";
  if(key==="startAt"&&value)return new Date(value).toLocaleString("en-PK",{timeZone:"Asia/Karachi"});
  return typeof value==="object"&&value!==null?JSON.stringify(value).slice(0,70):String(value??"");
 }

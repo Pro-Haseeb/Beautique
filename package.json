@@ -14,7 +14,8 @@
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "db:seed:avinor": "tsx prisma/seed-avinor-services.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",

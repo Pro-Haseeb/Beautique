@@ -246,10 +246,12 @@ model Service {
   description         String?
   includedDetails     String[]             @default([])
   imageUrl            String?
+  maleImageUrl        String?
   price               Int
   durationMin         Int
   gender              String               @default("UNISEX")
   serviceCategory     ServiceCategoryType?
+  isDemo              Boolean              @default(false)
   benefits            String?
   suitablePreferences String[]
   styles              String[]             @default([])

@@ -125,9 +125,11 @@ export async function POST(request:NextRequest){
    description:z.string().trim().max(3000).optional(),
    shortDescription:z.string().trim().max(500).optional(),
    imageUrl:z.string().url().optional().or(z.literal("")),
+   maleImageUrl:z.string().url().optional().or(z.literal("")),
    price:z.number().positive().max(1000000),
    durationMin:z.number().int().positive().max(1440),
    active:z.boolean().optional(),
+   isDemo:z.boolean().optional(),
   }).safeParse(body);
   if(!parsed.success)return NextResponse.json({error:"Invalid service",details:parsed.error.flatten()}, {status:400});
   const d=parsed.data;
@@ -135,8 +137,9 @@ export async function POST(request:NextRequest){
   return NextResponse.json({data:await prisma.service.create({data:{
    salonId,name:d.name,gender:d.gender,serviceCategory:d.serviceCategory,includedDetails:tags,
    shortDescription:d.shortDescription||null,description:d.description||null,
-   imageUrl:d.imageUrl||null,price:Math.round(d.price),durationMin:d.durationMin,
+   imageUrl:d.imageUrl||null,maleImageUrl:d.maleImageUrl||null,price:Math.round(d.price),durationMin:d.durationMin,
    active:d.active!==false,
+   isDemo:d.isDemo===true,
   }})},{status:201});
  }
  if(entity==="appointments"){
@@ -240,9 +243,11 @@ export async function PATCH(request:NextRequest){
    description:z.string().trim().max(3000).optional(),
    shortDescription:z.string().trim().max(500).optional(),
    imageUrl:z.string().url().optional().or(z.literal("")),
+   maleImageUrl:z.string().url().optional().or(z.literal("")),
    price:z.number().positive().max(1000000).optional(),
    durationMin:z.number().int().positive().max(1440).optional(),
    active:z.boolean().optional(),
+   isDemo:z.boolean().optional(),
   }).safeParse(body);
   if(!parsed.success)return NextResponse.json({error:"Invalid service",details:parsed.error.flatten()},{status:400});
   const d=parsed.data;
@@ -255,9 +260,11 @@ export async function PATCH(request:NextRequest){
    shortDescription:d.shortDescription,
    description:d.description,
    imageUrl:d.imageUrl ? d.imageUrl : null,
+   maleImageUrl:d.maleImageUrl !== undefined ? (d.maleImageUrl || null) : existing.maleImageUrl,
    price:d.price!==undefined?Math.round(d.price):existing.price,
    durationMin:d.durationMin!==undefined?d.durationMin:existing.durationMin,
    active:d.active!==undefined?d.active:existing.active,
+   isDemo:d.isDemo!==undefined?d.isDemo:existing.isDemo,
   };
   return NextResponse.json({data:await prisma.service.update({where:{id},data})});
  }

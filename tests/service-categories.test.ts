@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoriesForServices, servicesForAudience } from "../src/lib/service-categories";
+import { categoriesForServices, serviceImageForAudience, serviceImagesForAudience, servicesForAudience } from "../src/lib/service-categories";
 
 const services = [
   { id: "hair", gender: "MALE", serviceCategory: "HAIR_CARE" },
@@ -27,5 +27,23 @@ describe("salon service category filters", () => {
     const femaleCategories = categoriesForServices(servicesForAudience(services, "HER"));
     expect(maleCategories.map((category) => category.value)).toEqual(["HAIR_CARE", "NAIL_CARE"]);
     expect(femaleCategories.map((category) => category.value)).toEqual(["NAIL_CARE"]);
+  });
+
+  it("uses male imagery for unisex services in For Him and keeps the original image in For Her", () => {
+    const service = { gender: "UNISEX", serviceCategory: "NAIL_CARE", imageUrl: "female-service-image.jpg" };
+    expect(serviceImageForAudience(service, "HIM")).toContain("photo-1585757515991-d36d0558ece0");
+    expect(serviceImageForAudience(service, "HER")).toBe("female-service-image.jpg");
+  });
+
+  it("uses stored male and female images for unisex services in audience tabs and both in All", () => {
+    const service = {
+      gender: "UNISEX",
+      serviceCategory: "SKIN_CARE",
+      imageUrl: "female-facial.jpg",
+      maleImageUrl: "male-facial.jpg",
+    };
+    expect(serviceImagesForAudience(service, "ALL")).toEqual(["female-facial.jpg", "male-facial.jpg"]);
+    expect(serviceImagesForAudience(service, "HIM")).toEqual(["male-facial.jpg"]);
+    expect(serviceImagesForAudience(service, "HER")).toEqual(["female-facial.jpg"]);
   });
 });
