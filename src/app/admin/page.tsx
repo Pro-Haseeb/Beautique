@@ -15,8 +15,8 @@ export default function AdminOverview() {
 
   useEffect(() => {
     if (role === "SYSTEM_ADMIN") {
-      fetch("/api/admin/salons")
-        .then(async (r) => { const b = await r.json(); if (!r.ok) throw new Error(b.error || "Unable to load salons"); setD({ system: true, salons: b.data ?? [], total: b.pagination?.total ?? 0 }); })
+      fetch("/api/admin/system-dashboard")
+        .then(async (r) => { const b = await r.json(); if (!r.ok) throw new Error(b.error || "Unable to load dashboard"); setD({ system: true, ...b.data }); })
         .catch((e) => setError(e.message));
       return;
     }
@@ -34,19 +34,57 @@ export default function AdminOverview() {
   if (error) return <p role="alert" className="text-red-700">{error}</p>;
   if (!d) return <p>Loading dashboard…</p>;
   if (d.system) {
-    const pending = d.salons.filter((salon: any) => salon.status === "PENDING").length;
-    const approved = d.salons.filter((salon: any) => salon.status === "APPROVED").length;
-    const suspended = d.salons.filter((salon: any) => salon.status === "SUSPENDED").length;
+    const stats = [
+      ["Total registered salons", d.totalSalons],
+      ["Active salons", d.activeSalons],
+      ["Pending registrations", d.pendingRegistrations],
+      ["Rejected registrations", d.rejectedRegistrations],
+      ["Suspended salons", d.suspendedSalons],
+      ["Total complaints and queries", d.totalComplaints],
+      ["Pending complaints", d.pendingComplaints],
+      ["Unresolved complaints", d.unresolvedComplaints],
+    ];
     return (
       <>
         <p className="eyebrow">Platform Overview</p>
         <h1 className="mt-2 font-display text-4xl">System Administration</h1>
-        <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[["Registered salons", d.total], ["Pending registrations", pending], ["Approved salons", approved], ["Suspended salons", suspended]].map(([label, value]) => (
-            <div key={label as string} className="rounded-2xl border bg-white p-5"><p className="text-sm text-muted">{label as string}</p><p className="mt-4 text-3xl font-bold">{value as number}</p></div>
+        <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+          {stats.map(([label, value]) => (
+            <div key={label as string} className="rounded-2xl border bg-white p-4 sm:p-5"><p className="text-sm text-muted">{label as string}</p><p className="mt-4 text-3xl font-bold">{value as number}</p></div>
           ))}
         </div>
-        <Link href="/admin/salons" className="mt-7 inline-block rounded-xl bg-charcoal px-5 py-3 font-bold text-white">Manage salons</Link>
+        <div className="mt-7 grid gap-5 xl:grid-cols-2">
+          <section className="rounded-2xl border bg-white p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-bold">Recent salon registrations</h2>
+              <Link href="/admin/registration-requests" className="text-sm font-bold text-rose">View all</Link>
+            </div>
+            <div className="mt-4 divide-y">
+              {d.recentSalons.map((salon: any) => (
+                <div key={salon.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div><p className="font-bold">{salon.name}</p><p className="text-sm text-muted">{salon.ownerName} · {salon.email}</p></div>
+                  <span className="rounded-full bg-[#f7f5f1] px-3 py-1 text-xs">{salon.status.replace("_", " ")}</span>
+                </div>
+              ))}
+              {!d.recentSalons.length && <p className="py-4 text-sm text-muted">No salon registrations yet.</p>}
+            </div>
+          </section>
+          <section className="rounded-2xl border bg-white p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-bold">Recent customer queries</h2>
+              <Link href="/admin/complaints" className="text-sm font-bold text-rose">View all</Link>
+            </div>
+            <div className="mt-4 divide-y">
+              {d.recentComplaints.map((complaint: any) => (
+                <div key={complaint.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div><p className="font-bold">{complaint.subject}</p><p className="text-sm text-muted">{complaint.reference} · {complaint.name}</p></div>
+                  <span className="rounded-full bg-[#f7f5f1] px-3 py-1 text-xs">{complaint.status.replace("_", " ")}{!complaint.isRead ? " · unread" : ""}</span>
+                </div>
+              ))}
+              {!d.recentComplaints.length && <p className="py-4 text-sm text-muted">No customer queries yet.</p>}
+            </div>
+          </section>
+        </div>
       </>
     );
   }

@@ -14,6 +14,7 @@
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
+    "db:backfill-system-admin": "tsx prisma/backfill-system-admin-fields.ts",
     "db:seed": "prisma db seed",
     "db:seed:avinor": "tsx prisma/seed-avinor-services.ts"
   },

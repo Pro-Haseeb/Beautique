@@ -1,11 +1,13 @@
 import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { getActiveAdmin } from "@/lib/admin-auth";
 
 export async function POST(request: NextRequest) {
-  if (!(await auth())?.user) {
+  const user = await getActiveAdmin();
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (user.role !== "SALON_ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;

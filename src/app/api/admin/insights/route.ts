@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { getActiveAdmin } from "@/lib/admin-auth";
 
 export async function GET() {
-  if (!(await auth())?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const user = await getActiveAdmin();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (user.role !== "SALON_ADMIN" || !user.salonId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const since = new Date(Date.now() - 30 * 86400000);
   const appointments = await prisma.appointment.findMany({
-    where: { startAt: { gte: since } },
+    where: { salonId: user.salonId, startAt: { gte: since } },
     include: { services: true },
   });
   const completed = appointments.filter((item) => item.status === "COMPLETED");
@@ -25,7 +27,7 @@ export async function GET() {
   const peakHours = [...hours.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([hour, count]) => ({ hour, count }));
   const staffLoads = await prisma.appointment.groupBy({
     by: ["staffId"],
-    where: { startAt: { gte: since }, status: { in: ["PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED"] } },
+    where: { salonId: user.salonId, startAt: { gte: since }, status: { in: ["PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED"] } },
     _count: { _all: true },
   });
   const statistics = {

@@ -53,6 +53,13 @@ enum ServiceCategoryType {
   OTHER
 }
 
+enum ComplaintStatus {
+  NEW
+  UNDER_REVIEW
+  RESOLVED
+  REJECTED
+}
+
 model Admin {
   id           String   @id @default(auto()) @map("_id") @db.ObjectId
   email        String   @unique
@@ -63,6 +70,8 @@ model Admin {
   salonId      String?  @db.ObjectId
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  complaintNotes       AdminComplaintNote[]
+  registrationDecisions RegistrationDecision[]
 }
 
 model User {
@@ -95,6 +104,8 @@ model Salon {
   coverImageUrl     String?
   status            SalonStatus        @default(PENDING)
   active            Boolean            @default(false)
+  archived          Boolean            @default(false)
+  archivedAt        DateTime?
   rejectionReason   String?
   suspensionReason  String?
   createdAt         DateTime           @default(now())
@@ -108,6 +119,8 @@ model Salon {
   serviceVariations ServiceVariation[]
   customers         Customer[]
   appointments      Appointment[]
+  complaints        Complaint[]
+  registrationDecisions RegistrationDecision[]
 
   @@index([status, active])
   @@index([city])
@@ -122,9 +135,11 @@ model SalonAdmin {
   email        String   @unique
   passwordHash String
   active       Boolean  @default(true)
+  authVersion  Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   salon        Salon    @relation(fields: [salonId], references: [id])
+  passwordResets SalonAdminPasswordReset[]
 
   @@index([salonId, active])
 }
@@ -482,6 +497,83 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([entity, createdAt])
+}
+
+model Complaint {
+  id               String             @id @default(auto()) @map("_id") @db.ObjectId
+  reference        String             @unique
+  name             String
+  email            String
+  phone            String?
+  subject          String
+  message          String
+  salonId          String?            @db.ObjectId
+  bookingReference String?
+  status           ComplaintStatus    @default(NEW)
+  isRead           Boolean            @default(false)
+  archived         Boolean            @default(false)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  salon            Salon?             @relation(fields: [salonId], references: [id])
+  notes            AdminComplaintNote[]
+
+  @@index([status, archived, createdAt])
+  @@index([isRead, archived])
+  @@index([email])
+  @@index([createdAt])
+}
+
+model AdminComplaintNote {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  complaintId String    @db.ObjectId
+  adminId     String    @db.ObjectId
+  body        String
+  createdAt   DateTime  @default(now())
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  admin       Admin     @relation(fields: [adminId], references: [id])
+
+  @@index([complaintId, createdAt])
+}
+
+model RegistrationDecision {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  salonId   String   @db.ObjectId
+  adminId   String   @db.ObjectId
+  decision  String
+  reason    String?
+  createdAt DateTime @default(now())
+  salon     Salon    @relation(fields: [salonId], references: [id])
+  admin     Admin    @relation(fields: [adminId], references: [id])
+
+  @@index([salonId, createdAt])
+  @@index([createdAt])
+}
+
+model PlatformSettings {
+  id                        String   @id @default(auto()) @map("_id") @db.ObjectId
+  key                       String   @unique @default("platform")
+  platformName              String   @default("Beautique")
+  logoUrl                   String?
+  tagline                   String   @default("Your Beauty, Your Way")
+  contactEmail              String?
+  contactNumber             String?
+  description               String   @default("A trusted platform for salon discovery and appointment booking.")
+  termsAndConditions        String   @default("")
+  privacyPolicy             String   @default("")
+  salonRegistrationsEnabled Boolean  @default(true)
+  updatedAt                 DateTime @updatedAt
+}
+
+model SalonAdminPasswordReset {
+  id          String     @id @default(auto()) @map("_id") @db.ObjectId
+  salonAdminId String    @db.ObjectId
+  tokenHash   String     @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime   @default(now())
+  salonAdmin  SalonAdmin @relation(fields: [salonAdminId], references: [id], onDelete: Cascade)
+
+  @@index([salonAdminId, expiresAt])
 }
 
 model IdempotencyKey {

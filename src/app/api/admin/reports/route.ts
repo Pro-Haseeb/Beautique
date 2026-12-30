@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { getActiveAdmin } from "@/lib/admin-auth";
 
 export async function GET(request: NextRequest) {
-  if (!(await auth())?.user) return NextResponse.json({error:"Unauthorized"}, {status:401});
+  const user = await getActiveAdmin();
+  if (!user) return NextResponse.json({error:"Unauthorized"}, {status:401});
+  if (user.role !== "SALON_ADMIN" || !user.salonId) return NextResponse.json({error:"Forbidden"}, {status:403});
   const start = request.nextUrl.searchParams.get("start");
   const end = request.nextUrl.searchParams.get("end");
   const startAt = start ? new Date(start+"T00:00:00Z") : new Date(Date.now()-30*86400000);
   const endAt = end ? new Date(end+"T23:59:59Z") : new Date();
   const appointments = await prisma.appointment.findMany({
-    where:{startAt:{gte:startAt,lte:endAt}},
+    where:{salonId:user.salonId,startAt:{gte:startAt,lte:endAt}},
     include:{services:true,staff:true,history:true},
   });
   const completed = appointments.filter(a=>a.status==="COMPLETED");

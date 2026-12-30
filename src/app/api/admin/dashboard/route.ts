@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { getActiveAdmin } from "@/lib/admin-auth";
 
 export async function GET(){
- const session=await auth();
- if(!session?.user)return NextResponse.json({error:"Unauthorized"}, {status:401});
- if(session.user.role==="SYSTEM_ADMIN")return NextResponse.json({error:"System administrators use the platform salon management dashboard."},{status:403});
- const salonId=session.user.salonId;
+ const user=await getActiveAdmin();
+ if(!user)return NextResponse.json({error:"Unauthorized"}, {status:401});
+ if(user.role==="SYSTEM_ADMIN")return NextResponse.json({error:"System administrators use the platform salon management dashboard."},{status:403});
+ const salonId=user.salonId;
  if(!salonId)return NextResponse.json({error:"Salon context is required"},{status:403});
  const shifted=new Date(Date.now()+5*3600000);
  const startUtc=Date.UTC(shifted.getUTCFullYear(),shifted.getUTCMonth(),shifted.getUTCDate())-5*3600000;

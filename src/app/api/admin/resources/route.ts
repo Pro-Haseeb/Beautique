@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import type { AppointmentStatus } from "@prisma/client";
-import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { getActiveAdmin } from "@/lib/admin-auth";
 import { availableSlots, chooseStaff, defaultSalonWorkingDays, ensureSalonLock, fitsSalonSchedule, isDatabaseConflict, karachiMinutes, karachiWeekday, localDate, overlaps, reserveSalonPeriod, salonWeekdays, timeMinutes, validDateKey } from "@/lib/scheduling";
 import { resolveBookingCustomer } from "@/lib/customers";
 import { normalizePkPhone } from "@/lib/phone";
@@ -32,11 +32,7 @@ const settingsSchema=z.object({
 });
 
 async function authorized() {
-  const session = await auth();
-  if (!session?.user) return null;
-  if (session.user.role === "SYSTEM_ADMIN") return session.user;
-  if (session.user.role === "SALON_ADMIN" && session.user.salonId) return session.user;
-  return null;
+  return getActiveAdmin();
 }
 
 function tenantId(user: NonNullable<Awaited<ReturnType<typeof authorized>>>) {

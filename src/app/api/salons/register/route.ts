@@ -27,11 +27,24 @@ function slugify(value: string) {
 }
 
 export async function POST(request: NextRequest) {
+  const platformSettings = await prisma.platformSettings.findUnique({
+    where: { key: "platform" },
+    select: { salonRegistrationsEnabled: true },
+  });
+  if (platformSettings?.salonRegistrationsEnabled === false) {
+    return NextResponse.json({ error: "New salon registrations are currently closed." }, { status: 403 });
+  }
   if (!await consumeRateLimit(clientKey(request, "salon-register"), 5, 60 * 60 * 1000)) {
     return NextResponse.json({ error: "Too many registration attempts. Please try again later." }, { status: 429 });
   }
 
-  const parsed = schema.safeParse(await request.json());
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid registration information" }, { status: 400 });
+  }
+  const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid registration information", details: parsed.error.flatten() }, { status: 400 });
   const phone = normalizePkPhone(parsed.data.phone);
   if (!phone) return NextResponse.json({ error: "Enter a valid Pakistani mobile number." }, { status: 400 });

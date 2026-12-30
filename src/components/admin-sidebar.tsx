@@ -1,36 +1,78 @@
 "use client";
 
 import Link from "next/link";
-import { BarChart3, CalendarDays, ChevronLeft, Menu, Settings, Sparkles, Users, Wrench, X } from "lucide-react";
+import { BarChart3, Building2, CalendarDays, ChevronLeft, ClipboardList, LogOut, Menu, MessageSquare, Settings, Sparkles, Users, Wrench, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
+import { usePathname } from "next/navigation";
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({ children, isSystemAdmin }: { children: React.ReactNode; isSystemAdmin: boolean }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const pathname = usePathname();
   useEffect(() => {
-    fetch("/api/auth/session").then((response) => response.json()).then((session) => {
-      setIsSystemAdmin(session?.user?.role === "SYSTEM_ADMIN");
-    }).catch(() => setIsSystemAdmin(false));
-  }, []);
+    if (!isSystemAdmin) return;
+    let active = true;
+    const refresh = () => {
+      fetch("/api/admin/complaints?summary=true")
+        .then(async (response) => {
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.error || "Unable to load complaint count.");
+          if (active) setUnreadCount(body.unreadCount ?? 0);
+        })
+        .catch(() => {
+          if (active) setUnreadCount(0);
+        });
+    };
+    const onComplaintsUpdated = () => refresh();
+    refresh();
+    window.addEventListener("complaints-updated", onComplaintsUpdated);
+    const interval = window.setInterval(refresh, 30000);
+    return () => {
+      active = false;
+      window.removeEventListener("complaints-updated", onComplaintsUpdated);
+      window.clearInterval(interval);
+    };
+  }, [isSystemAdmin]);
   const navigationItems = isSystemAdmin
-    ? ([["Dashboard", "/admin", BarChart3], ["Salons", "/admin/salons", Users]] as const)
+    ? ([
+      ["Dashboard", "/admin", BarChart3],
+      ["Manage Salons", "/admin/salons", Building2],
+      ["Registration Requests", "/admin/registration-requests", ClipboardList],
+      ["Salon Accounts", "/admin/salon-accounts", Users],
+      ["Complaints", "/admin/complaints", MessageSquare],
+      ["Platform Settings", "/admin/platform-settings", Settings],
+      ["Logout", "", LogOut],
+    ] as const)
     : ([["Dashboard Overview", "/admin", BarChart3], ["Appointments", "/admin/appointment-management", CalendarDays], ["Customers", "/admin/customer-management", Users], ["Services", "/admin/service-management", Wrench], ["Salon Profile", "/admin/salon-profile", Settings]] as const);
 
   const navigation = (mobile = false) => (
     <nav className="mt-4 space-y-1 px-3">
-      {navigationItems.map(([label, href, Icon]) => (
+      {navigationItems.map(([label, href, Icon]) => href ? (
         <Link
           key={href}
           href={href}
           onClick={() => mobile && setMobileOpen(false)}
           title={collapsed && !mobile ? label : undefined}
-          className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white"
+          aria-current={pathname === href ? "page" : undefined}
+          className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white ${pathname === href ? "bg-white/10 text-white" : ""}`}
+        >
+          <Icon size={18} />
+          {(mobile || !collapsed) && <span className="flex-1">{label}</span>}
+          {label === "Complaints" && unreadCount > 0 && <span className="rounded-full bg-rose px-2 py-0.5 text-xs font-bold text-white">{unreadCount}</span>}
+        </Link>
+      ) : (
+        <button
+          key="logout"
+          type="button"
+          onClick={() => signOut({ callbackUrl: "/admin/login" })}
+          title={collapsed && !mobile ? label : undefined}
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-white/70 hover:bg-white/10 hover:text-white"
         >
           <Icon size={18} />
           {(mobile || !collapsed) && label}
-        </Link>
+        </button>
       ))}
     </nav>
   );
@@ -71,7 +113,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-2">
             <span className="hidden text-sm text-muted sm:block">Administrator</span>
-            <button onClick={() => signOut({ callbackUrl: "/" })} className="rounded-full border px-3 py-2 text-xs font-bold">Logout</button>
+            {!isSystemAdmin && <button onClick={() => signOut({ callbackUrl: "/admin/login" })} className="rounded-full border px-3 py-2 text-xs font-bold">Logout</button>}
             <span className="hidden size-9 place-items-center rounded-full bg-rose-soft text-xs font-bold sm:grid">AD</span>
           </div>
         </header>

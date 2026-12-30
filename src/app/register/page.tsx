@@ -1,12 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
 export default function SalonRegistrationPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [registrationsEnabled, setRegistrationsEnabled] = useState<boolean | null>(null);
+  const [platformName, setPlatformName] = useState("Beautique");
+
+  useEffect(() => {
+    fetch("/api/public/platform")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Unable to load platform settings.");
+        const body = await response.json();
+        setRegistrationsEnabled(body.data?.salonRegistrationsEnabled !== false);
+        if (typeof body.data?.platformName === "string") setPlatformName(body.data.platformName);
+      })
+      .catch(() => {
+        setError("Registration availability could not be verified. Please try again later.");
+        setRegistrationsEnabled(false);
+      });
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,12 +56,24 @@ export default function SalonRegistrationPage() {
     else setSuccess(true);
   }
 
+  if (registrationsEnabled === null) return <main className="grid min-h-[70vh] place-items-center px-5 py-16"><p className="text-sm text-muted">Checking registration availability…</p></main>;
+
+  if (!registrationsEnabled) return (
+    <main className="grid min-h-[70vh] place-items-center px-5 py-16">
+      <section className="max-w-xl rounded-3xl border border-charcoal/10 bg-white p-8 text-center shadow-sm">
+        <p className="eyebrow">Salon registration</p>
+        <h1 className="mt-3 font-display text-4xl">Registrations are currently closed</h1>
+        <p className="mt-4 text-muted">{error || "Please check back later or contact the platform team."}</p>
+      </section>
+    </main>
+  );
+
   if (success) return (
     <main className="grid min-h-[70vh] place-items-center px-5 py-16">
       <section className="max-w-xl rounded-3xl border border-charcoal/10 bg-white p-8 text-center shadow-sm">
         <p className="eyebrow">Registration received</p>
         <h1 className="mt-3 font-display text-4xl">Your salon is pending approval</h1>
-        <p className="mt-4 text-muted">A Beautique administrator will review your information. Your dashboard becomes available after approval.</p>
+        <p className="mt-4 text-muted">A {platformName} administrator will review your information. Your dashboard becomes available after approval.</p>
         <a href="/salon/login" className="mt-6 inline-block rounded-full bg-charcoal px-5 py-3 font-bold text-white">Salon Login</a>
       </section>
     </main>
@@ -54,7 +82,7 @@ export default function SalonRegistrationPage() {
   return (
     <main className="px-5 py-12">
       <section className="mx-auto max-w-3xl rounded-[2rem] border border-charcoal/10 bg-white p-6 shadow-sm md:p-10">
-        <p className="eyebrow">Partner with Beautique</p>
+        <p className="eyebrow">Partner with {platformName}</p>
         <h1 className="mt-3 font-display text-4xl md:text-5xl">Register your salon</h1>
         <p className="mt-3 text-muted">Create your salon profile and administrator account. Registration is reviewed before activation.</p>
         <form onSubmit={submit} className="mt-8 grid gap-5 md:grid-cols-2">
